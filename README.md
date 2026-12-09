@@ -1,168 +1,107 @@
 # DMV Regional Bus Transit Connectivity Analysis
 
 ## Project Overview
-This project evaluates geographic bus transit connectivity
-across 12 transit agencies in Washington, D.C., Maryland,
-and Virginia using GTFS data.
+
+This project evaluates geographic bus stop connectivity across 12 transit agencies serving Washington, D.C., Maryland, Virginia, and surrounding areas. It uses static General Transit Feed Specification (GTFS) data for scheduled bus service from November 16–22, 2026.
 
 ## Research Question
-How does geographic connectivity vary among the 12 bus
-transit agencies based on the proportion of bus stops
-located within 400 meters of another agency's bus stop?
+
+How does geographic connectivity vary among the 12 transit agencies based on the percentage of each agency’s bus stops within 400 meters of another agency’s bus stop?
 
 ## Tools
-- Python
-- Pandas
-- NumPy
+
+- Python and Jupyter Notebook
+- Pandas and NumPy
 - Scikit-learn
-- Matplotlib
-- Seaborn
-- Folium
-- Jupyter Notebook
+- Matplotlib and Seaborn
+- Folium and Branca
 
+## Data Collection and Preparation
 
+### 1. Inspect GTFS Archives
 
-## 1. Data Collection and Exploration
+Locate the 12 GTFS ZIP files in `data/raw/` and inspect their contents. Python reads the files directly from the compressed archives.
 
-This section identifies and inspects the GTFS datasets
-collected from 12 bus transit agencies across the DMV region.
+### 2. Verify Agency Information
 
-## 3. Agency Data Exploration
+Review `agency.txt` to confirm that each feed represents the intended transit agency. Check service coverage to distinguish feeds such as MTA Commuter Bus from Baltimore-area local bus service.
 
-Identify the transit agencies represented in each GTFS
-dataset and verify their agency information.
+### 3. Explore Route Types
 
-## 4. Route Type Exploration
+Review `route_type` in `routes.txt` to identify the modes represented in the feeds. The stop selection uses trips linked to bus routes (`route_type = 3`).
 
-Identify transportation modes in each GTFS dataset
-to ensure the analysis focuses exclusively on bus services.
-### Route Type Validation
+### 4. Explore Bus Stop Records
 
-All 12 GTFS datasets contain exclusively bus routes
-(route_type = 3). Therefore, no routes were excluded
-based on transportation mode.
+Inspect stop names, IDs, coordinates, and `location_type`. Stop records with a value of `0`, an empty value, or an absent `location_type` field were treated as stops or platforms.
 
-## 5. Bus Stop Data Exploration
+### 5. Check Stop References
 
-Inspect the stop records, available columns, and geographic
-coordinates for each transit agency.
+Compare `stops.txt` with `stop_times.txt` to identify stops referenced by scheduled trips. This check also identifies stops listed in a feed that have no matching stop-time record.
 
-### Stop Location Type Findings
+### 6. Verify the Service Period
 
-All 12 GTFS datasets contain stop records with a location
-type of 0, missing values, or an unavailable location_type
-column.
+Review the service calendars across the 12 feeds and use **November 16–22, 2026** as the common analysis period.
 
-According to the GTFS specification, an empty location_type
-defaults to a stop or platform. Therefore, no records
-were excluded based on location type.
-## 7. Bus Stop Service Validation
+### 7. Identify Active Services and Bus Stops
 
-Verify whether the listed bus stops are referenced
-by scheduled trips in each GTFS dataset.
+Use `calendar.txt` and `calendar_dates.txt` to determine which services operated during the study week. Match those services to scheduled bus trips and use `stop_times.txt` to identify the stops served by those trips.
 
-### Bus Stop Service Validation Findings
+### 8. Consolidate and Validate the Dataset
 
-Of the 23,904 original stop records, 39 were not
-referenced in stop_times.txt.
+Combine the retained stops into one dataset with the agency name, stop ID, stop name, latitude, and longitude. Check for missing values, invalid coordinates, and duplicate agency–stop ID pairs. Review the geographic extent of each agency’s stops for unexpected coverage.
 
-These include one Fairfax Connector stop and 38
-Frederick County TransIT stops.
+The final dataset contained **20,403 bus stop records** and was saved to `data/processed/dmv_bus_stops.csv`.
 
-These records will be excluded during data cleaning,
-leaving 23,865 referenced stop records before
-additional quality checks.
+## Analysis
 
-## 8. Service Period Validation
+### 9. Find the Nearest Interagency Stop
 
-Inspect the scheduled service date ranges of each
-GTFS dataset to evaluate temporal consistency.
+Use **BallTree** to search for the closest stop operated by another agency. Use **Haversine distance** to measure geographic separation between stop coordinates. Record the nearest agency, nearest stop ID, and distance in meters for every retained stop.
 
-### Service Period Validation Findings
+### 10. Validate the Distance Calculations
 
-All 12 GTFS datasets have overlapping regular service
-date ranges between November 15, 2026, and January 9, 2027.
+Check the full output for missing distances, negative distances, and same-agency matches. All three checks returned zero.
 
-The selected analysis period is November 16–22, 2026,
-representing a complete week of scheduled bus services.
+#### Distance Validation Findings
 
-Calendar exceptions will be applied to verify active
-services during the selected period.
+Select two stops per agency, for a total of 24 stops. Calculate their nearest interagency distances directly using the Haversine formula and compare them with the BallTree results. All 24 distances agreed within the one-meter tolerance. The maximum absolute difference was approximately **3.64 × 10⁻¹² meters**.
 
-## 9. Active Service Identification
+### 11. Summarize Connectivity — Descriptive Analysis
 
-Identify scheduled services operating during the
-selected analysis period and apply calendar exceptions.
+Classify a stop as geographically connected when its nearest stop from another agency is 400 meters or less away. Calculate total, connected, and unconnected stop counts, connectivity percentages, and mean and median nearest distances by agency.
 
-## 10. Active Bus Stop Identification
+Across the region, **7,904 of 20,403 stops (38.74%)** met the threshold. CUE had the highest rate (**94.50%**) and TransIT had the lowest (**3.38%**), a difference of **91.12 percentage points**. The observed results supported the alternative hypothesis descriptively for the scheduled networks studied.
 
-Identify bus stops served by scheduled trips during
-the selected analysis period.
+### 12. Compare Distance Thresholds — Diagnostic Analysis
 
-## 11. Data Consolidation
+Recalculate agency connectivity at 200, 400, and 800 meters using the same stop records. This shows how much the measured connectivity changes when the distance cutoff changes.
 
-Combine bus stops served during the selected analysis
-period into a single regional transit dataset.
+### 13. Compare Agency Pairs — Diagnostic Analysis
 
-## 12. Data Quality Assessment
+Build a directional matrix showing the percentage of stops in one agency that are within 400 meters of at least one stop in a specific second agency. For example, **90.00% of CUE stops** were near a WMATA stop, while **1.70% of WMATA stops** were near a CUE stop. Each direction uses the total stop count of its source agency.
 
-Identify missing values, duplicate stop identifiers,
-and invalid geographic coordinates before performing
-the connectivity analysis.
+## Visualizations and Interactive Map
 
-## 13. Geographic Coverage Validation
+### 14. Horizontal Bar Chart
 
-Examine the geographic boundaries of each transit
-agency to identify stops outside the study region.
+Rank the agencies by their connectivity rates at 400 meters so readers can compare the networks directly.
 
-## 15. Save the Cleaned Dataset
+### 15. Sensitivity Analysis Heatmap
 
-Save the validated and consolidated bus stop dataset
-for regional geospatial connectivity analysis.
+Show each agency’s connectivity rate at 200, 400, and 800 meters to highlight how the results change across thresholds.
 
-# Analysis 
+### 16. Distance Distribution Box Plot
 
-We are now beginning the main analysis of your research project.
+Show the median, quartiles, and spread of nearest interagency distances by agency. A 400-meter reference line shows where those distances fall relative to the primary cutoff.
 
-Our objective is to calculate the distance from each of the 20,403 bus stops to the nearest bus stop belonging to a different transit agency.
-1. Understand the method
-We will use two techniques:
-- Haversine formula: Calculates geographic distance using latitude and longitude.
-- BallTree: Efficiently searches for the nearest geographic location.
+### 17. Interagency Connectivity Heatmap
 
-2. Nearest-Neighbor Geospatial Analysis
+Display the directional matrix as a heatmap so readers can identify nearby agency pairs and compare both directions.
 
-Calculate the geographic distance from each bus stop
-to the nearest bus stop belonging to a different
-transit agency using the BallTree algorithm and
-Haversine distance metric.
+### 18. Interactive Geographic Map
 
-3. Geospatial Analysis Validation
+Use Folium to display published route geometry and bus stop locations on an OpenStreetMap basemap. Readers can toggle agency route layers and connected or unconnected stop layers. Stop tooltips show the stop name, agency, nearest agency, and distance. The map is saved to `data/processed/dmv_transit_explorer.html`.
 
-Validate the completeness and accuracy of the
-nearest-neighbor analysis before calculating
-regional connectivity rates.
+## Interpretation
 
-### Distance Validation Findings
-
-A stratified random sample of 24 bus stops, consisting
-of two stops from each transit agency, was validated
-using direct Haversine distance calculations.
-
-All 24 sampled distances satisfied the predefined
-one-meter error tolerance. The maximum observed error
-was approximately 3.64 × 10⁻¹² meters.
-
-These results support the computational accuracy
-of the nearest-neighbor analysis.
-
-4. Regional Bus Stop Connectivity Analysis
-
-Calculate the proportion of bus stops located within
-400 meters of another transit agency's bus stop.
-
-5. Hypothesis Evaluation
-
-Evaluate differences in geographic connectivity
-among the 12 transit agencies using descriptive
-statistics and comparative analysis.
+The project measures geographic proximity and helps planners identify candidate locations for transfer assessments. Evaluating whether passengers can use a connection requires additional information about walking routes, accessibility, and service schedules.
