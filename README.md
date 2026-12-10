@@ -35,8 +35,6 @@ How does geographic connectivity vary among the 12 transit agencies based on the
 
 ## Key Findings
 
-![Horizontal bar chart comparing bus stop connectivity across 12 transit agencies](notebook/agency_connectivity.png)
-
 **7,904 of 20,403 stops (38.74%)** were within 400 meters of another agency’s stop. CUE had the highest connectivity rate (**94.50%**) and TransIT had the lowest (**3.38%**), a difference of **91.12 percentage points**.
 
 ## Analysis Workflow
