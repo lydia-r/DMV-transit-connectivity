@@ -16,92 +16,52 @@ How does geographic connectivity vary among the 12 transit agencies based on the
 - Matplotlib and Seaborn
 - Folium and Branca
 
-## Data Collection and Preparation
 
-### 1. Inspect GTFS Archives
+[Open the interactive map](https://lydia-r.github.io/DMV-transit-connectivity/notebook/dmv_transit_explorer.html) · [View the analysis notebook](notebook/data_exploration_1.ipynb)
 
-Locate the 12 GTFS ZIP files in `data/raw/` and inspect their contents. Python reads the files directly from the compressed archives.
+## Project Deliverables
 
-### 2. Verify Agency Information
+| Deliverable | Location | Contents |
+|---|---|---|
+| Raw GTFS feeds | [`data/raw/`](data/raw/) | Original ZIP archives for the 12 transit agencies. |
+| Consolidated bus stop dataset | [`dmv_bus_stops.csv`](data/processed/dmv_bus_stops.csv) | 20,403 retained stop records with agency, stop ID, stop name, latitude, and longitude. |
+| Analysis notebook | [`data_exploration_1.ipynb`](notebook/data_exploration_1.ipynb) | Data preparation, quality checks, distance calculations, validation, summary tables, and visualization code. |
+| Interactive geographic map | [Open the published map](https://lydia-r.github.io/DMV-transit-connectivity/notebook/dmv_transit_explorer.html) · [HTML source](notebook/dmv_transit_explorer.html) | Bus route layers, connected and unconnected stop layers, and stop details showing the nearest agency and distance. |
+| Agency connectivity bar chart | [`agency_connectivity.png`](notebook/agency_connectivity.png) | Agency rankings by connectivity rate at the 400-meter threshold. |
+| Distance distribution box plot | [`distance_distribution.png`](notebook/distance_distribution.png) | Medians, quartiles, and spread of nearest interagency distances, with a 400-meter reference line. |
+| Sensitivity analysis heatmap | [`sensitivity_heatmap.png`](notebook/sensitivity_heatmap.png) | Agency connectivity rates at 200, 400, and 800 meters. |
+| Interagency connectivity matrix | [`interagency_connectivity.png`](notebook/interagency_connectivity.png) | The percentage of stops in each source agency within 400 meters of a stop in each target agency. |
+| Python dependencies | [`requirements.txt`](requirements.txt) | Packages needed to run the notebook. |
 
-Review `agency.txt` to confirm that each feed represents the intended transit agency. Check service coverage to distinguish feeds such as MTA Commuter Bus from Baltimore-area local bus service.
+## Key Findings
 
-### 3. Explore Route Types
+![Horizontal bar chart comparing bus stop connectivity across 12 transit agencies](notebook/agency_connectivity.png)
 
-Review `route_type` in `routes.txt` to identify the modes represented in the feeds. The stop selection uses trips linked to bus routes (`route_type = 3`).
+**7,904 of 20,403 stops (38.74%)** were within 400 meters of another agency’s stop. CUE had the highest connectivity rate (**94.50%**) and TransIT had the lowest (**3.38%**), a difference of **91.12 percentage points**.
 
-### 4. Explore Bus Stop Records
+## Analysis Workflow
 
-Inspect stop names, IDs, coordinates, and `location_type`. Stop records with a value of `0`, an empty value, or an absent `location_type` field were treated as stops or platforms.
+1. **Explore and prepare the GTFS data.** Inspect the ZIP archives, verify agency identities and bus routes, and review service calendars. Apply calendar exceptions and retain stops served by scheduled bus trips during the study week.
+2. **Consolidate and check the dataset.** Combine stops across agencies and check for missing fields, invalid coordinates, and duplicate agency–stop ID pairs.
+3. **Measure geographic proximity.** Use scikit-learn’s BallTree with the Haversine distance metric to find the nearest stop operated by another agency for each retained stop.
+4. **Validate the calculations.** Check for missing or negative distances and same-agency matches. Compare BallTree results with direct Haversine calculations for two stops per agency. All **24 sampled distances** agreed within one meter.
+5. **Summarize connectivity.** Count stops within and beyond 400 meters, calculate agency and regional connectivity rates, and compare mean and median nearest interagency distances.
+6. **Compare thresholds and agency pairs.** Test sensitivity at 200, 400, and 800 meters and calculate directional connectivity for each agency pair.
+7. **Visualize the results.** Use Matplotlib and Seaborn for charts and Folium with Branca for the interactive map and legend.
 
-### 5. Check Stop References
+## Run Locally
 
-Compare `stops.txt` with `stop_times.txt` to identify stops referenced by scheduled trips. This check also identifies stops listed in a feed that have no matching stop-time record.
+1. Clone or download the repository.
+2. From the project root, install the dependencies.
 
-### 6. Verify the Service Period
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
 
-Review the service calendars across the 12 feeds and use **November 16–22, 2026** as the common analysis period.
-
-### 7. Identify Active Services and Bus Stops
-
-Use `calendar.txt` and `calendar_dates.txt` to determine which services operated during the study week. Match those services to scheduled bus trips and use `stop_times.txt` to identify the stops served by those trips.
-
-### 8. Consolidate and Validate the Dataset
-
-Combine the retained stops into one dataset with the agency name, stop ID, stop name, latitude, and longitude. Check for missing values, invalid coordinates, and duplicate agency–stop ID pairs. Review the geographic extent of each agency’s stops for unexpected coverage.
-
-The final dataset contained **20,403 bus stop records** and was saved to `data/processed/dmv_bus_stops.csv`.
-
-## Analysis
-
-### 9. Find the Nearest Interagency Stop
-
-Use **BallTree** to search for the closest stop operated by another agency. Use **Haversine distance** to measure geographic separation between stop coordinates. Record the nearest agency, nearest stop ID, and distance in meters for every retained stop.
-
-### 10. Validate the Distance Calculations
-
-Check the full output for missing distances, negative distances, and same-agency matches. All three checks returned zero.
-
-#### Distance Validation Findings
-
-Select two stops per agency, for a total of 24 stops. Calculate their nearest interagency distances directly using the Haversine formula and compare them with the BallTree results. All 24 distances agreed within the one-meter tolerance. The maximum absolute difference was approximately **3.64 × 10⁻¹² meters**.
-
-### 11. Summarize Connectivity — Descriptive Analysis
-
-Classify a stop as geographically connected when its nearest stop from another agency is 400 meters or less away. Calculate total, connected, and unconnected stop counts, connectivity percentages, and mean and median nearest distances by agency.
-
-Across the region, **7,904 of 20,403 stops (38.74%)** met the threshold. CUE had the highest rate (**94.50%**) and TransIT had the lowest (**3.38%**), a difference of **91.12 percentage points**. The observed results supported the alternative hypothesis descriptively for the scheduled networks studied.
-
-### 12. Compare Distance Thresholds — Diagnostic Analysis
-
-Recalculate agency connectivity at 200, 400, and 800 meters using the same stop records. This shows how much the measured connectivity changes when the distance cutoff changes.
-
-### 13. Compare Agency Pairs — Diagnostic Analysis
-
-Build a directional matrix showing the percentage of stops in one agency that are within 400 meters of at least one stop in a specific second agency. For example, **90.00% of CUE stops** were near a WMATA stop, while **1.70% of WMATA stops** were near a CUE stop. Each direction uses the total stop count of its source agency.
-
-## Visualizations and Interactive Map
-
-### 14. Horizontal Bar Chart
-
-Rank the agencies by their connectivity rates at 400 meters so readers can compare the networks directly.
-
-### 15. Sensitivity Analysis Heatmap
-
-Show each agency’s connectivity rate at 200, 400, and 800 meters to highlight how the results change across thresholds.
-
-### 16. Distance Distribution Box Plot
-
-Show the median, quartiles, and spread of nearest interagency distances by agency. A 400-meter reference line shows where those distances fall relative to the primary cutoff.
-
-### 17. Interagency Connectivity Heatmap
-
-Display the directional matrix as a heatmap so readers can identify nearby agency pairs and compare both directions.
-
-### 18. Interactive Geographic Map
-
-Use Folium to display published route geometry and bus stop locations on an OpenStreetMap basemap. Readers can toggle agency route layers and connected or unconnected stop layers. Stop tooltips show the stop name, agency, nearest agency, and distance. The map is saved to `data/processed/dmv_transit_explorer.html`.
+3. Confirm the original GTFS ZIP archives are in `data/raw/`. Keep their agency-specific filenames and use the original feed snapshots to reproduce the study period.
+4. Open `notebook/data_exploration_1.ipynb` and run the cells in order. Set the notebook’s working directory to `notebook/` so `../data/raw` resolves correctly.
 
 ## Interpretation
 
-The project measures geographic proximity and helps planners identify candidate locations for transfer assessments. Evaluating whether passengers can use a connection requires additional information about walking routes, accessibility, and service schedules.
+The results measure geographic proximity between bus stops. Planners can use the map and agency-pair matrix to identify candidate transfer locations for further review of walking routes, accessibility, and service schedules.
+
