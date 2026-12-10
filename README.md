@@ -64,4 +64,6 @@ How does geographic connectivity vary among the 12 transit agencies based on the
 ## Interpretation
 
 The results measure geographic proximity between bus stops. Planners can use the map and agency-pair matrix to identify candidate transfer locations for further review of walking routes, accessibility, and service schedules.
+## Presentation website
+[View the project presentation](https://lydia-r.github.io/DMV-transit-connectivity/)
 
